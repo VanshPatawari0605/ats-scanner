@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>ATS Resume Scanner</title>
+  <title>Resume Screening Engine</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -199,7 +199,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>ATS Resume Scanner</h1>
+    <h1>Resume Screening Engine</h1>
     <p class="subtitle">Upload your resume PDF and paste a job description to get your ATS match score.</p>
 
     <div class="card">
@@ -283,7 +283,7 @@
       loading.style.display = 'block';
 
       try {
-        const res = await fetch('http://127.0.0.1:5000/scan-pdf', {
+        const res = await fetch('https://ats-scanner-u7s4.onrender.com/scan-pdf', {
           method: 'POST',
           body: formData
         });
@@ -316,7 +316,7 @@
         document.getElementById('results').style.display = 'block';
 
       } catch (err) {
-        error.textContent = 'Could not connect to server. Is Flask running?';
+        error.textContent = 'Something went wrong. Please try again in a moment.';
         error.style.display = 'block';
       } finally {
         btn.disabled = false;
