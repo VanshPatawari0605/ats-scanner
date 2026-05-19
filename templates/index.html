@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ATS Resume Scanner</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      border: 1px solid #e5e5e5;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #444;
+    }
+
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 13px;
+      resize: vertical;
+      font-family: inherit;
+      color: #1a1a1a;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #6c63ff;
+    }
+
+    .upload-area {
+      border: 2px dashed #ddd;
+      border-radius: 8px;
+      padding: 32px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .upload-area:hover { border-color: #6c63ff; }
+
+    .upload-area input { display: none; }
+
+    .upload-area p {
+      font-size: 14px;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    .upload-icon { font-size: 32px; }
+
+    .file-name {
+      font-size: 13px;
+      color: #6c63ff;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #6c63ff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover { background: #574fd6; }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+
+    .results { display: none; }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metric {
+      background: #f9f9f9;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid #eee;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    .green { color: #22c55e; }
+    .red { color: #ef4444; }
+    .orange { color: #f97316; }
+
+    .keywords-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .keyword-box {
+      background: white;
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .keyword-box h3 {
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .pill-green { background: #dcfce7; color: #166534; }
+    .pill-red { background: #fee2e2; color: #991b1b; }
+
+    .preview {
+      background: #f9f9f9;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: #555;
+      margin-top: 16px;
+      line-height: 1.6;
+      border: 1px solid #eee;
+    }
+
+    .error {
+      color: #ef4444;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .loading { display: none; text-align: center; color: #888; font-size: 14px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ATS Resume Scanner</h1>
+    <p class="subtitle">Upload your resume PDF and paste a job description to get your ATS match score.</p>
+
+    <div class="card">
+      <label>Resume (PDF)</label>
+      <div class="upload-area" onclick="document.getElementById('resumeFile').click()">
+        <input type="file" id="resumeFile" accept=".pdf" onchange="handleFile(this)" />
+        <div class="upload-icon">📄</div>
+        <p>Click to upload your resume PDF</p>
+        <div class="file-name" id="fileName"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Job Description</label>
+      <textarea id="jdText" rows="6" placeholder="Paste the job description here..."></textarea>
+    </div>
+
+    <button onclick="scanResume()" id="scanBtn">Scan Resume</button>
+    <p class="error" id="errorMsg"></p>
+    <p class="loading" id="loading">Scanning your resume...</p>
+
+    <br/>
+
+    <div class="results" id="results">
+      <div class="score-grid">
+        <div class="metric">
+          <div class="metric-label">ATS Score</div>
+          <div class="metric-value" id="scoreVal">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Matched</div>
+          <div class="metric-value green" id="matchedCount">—</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Missing</div>
+          <div class="metric-value red" id="missingCount">—</div>
+        </div>
+      </div>
+
+      <div class="keywords-grid">
+        <div class="keyword-box">
+          <h3 style="color: #166534;">✓ Matched Keywords</h3>
+          <div class="pills" id="matchedPills"></div>
+        </div>
+        <div class="keyword-box">
+          <h3 style="color: #991b1b;">✗ Missing Keywords</h3>
+          <div class="pills" id="missingPills"></div>
+        </div>
+      </div>
+
+      <div class="preview" id="previewText"></div>
+    </div>
+  </div>
+
+  <script>
+    function handleFile(input) {
+      const file = input.files[0];
+      if (file) {
+        document.getElementById('fileName').textContent = file.name;
+      }
+    }
+
+    async function scanResume() {
+      const file = document.getElementById('resumeFile').files[0];
+      const jd = document.getElementById('jdText').value.trim();
+      const error = document.getElementById('errorMsg');
+      const loading = document.getElementById('loading');
+      const btn = document.getElementById('scanBtn');
+
+      error.style.display = 'none';
+      document.getElementById('results').style.display = 'none';
+
+      if (!file) { error.textContent = 'Please upload a resume PDF.'; error.style.display = 'block'; return; }
+      if (!jd) { error.textContent = 'Please paste a job description.'; error.style.display = 'block'; return; }
+
+      const formData = new FormData();
+      formData.append('resume', file);
+      formData.append('job_description', jd);
+
+      btn.disabled = true;
+      loading.style.display = 'block';
+
+      try {
+        const res = await fetch('http://127.0.0.1:5000/scan-pdf', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+          error.textContent = data.error;
+          error.style.display = 'block';
+          return;
+        }
+
+        const score = data.score;
+        const scoreEl = document.getElementById('scoreVal');
+        scoreEl.textContent = score + '%';
+        scoreEl.className = 'metric-value ' + (score >= 60 ? 'green' : score >= 40 ? 'orange' : 'red');
+
+        document.getElementById('matchedCount').textContent = data.matched_keywords.length;
+        document.getElementById('missingCount').textContent = data.missing_keywords.length;
+
+        document.getElementById('matchedPills').innerHTML = data.matched_keywords
+          .map(k => `<span class="pill pill-green">${k}</span>`).join('');
+        document.getElementById('missingPills').innerHTML = data.missing_keywords
+          .map(k => `<span class="pill pill-red">${k}</span>`).join('');
+
+        if (data.extracted_text_preview) {
+          document.getElementById('previewText').textContent = '📋 Extracted text preview: ' + data.extracted_text_preview;
+        }
+
+        document.getElementById('results').style.display = 'block';
+
+      } catch (err) {
+        error.textContent = 'Could not connect to server. Is Flask running?';
+        error.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        loading.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+</html>
